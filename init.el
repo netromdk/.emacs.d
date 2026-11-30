@@ -1455,6 +1455,11 @@ xref."
 
 (flycheck-add-next-checker 'python-bandit '(t . python-vulture))
 
+;; A chain skips checkers that are not in `flycheck-checkers'. Append them, so flake8 stays the
+;; first checker in buffers without LSP.
+(add-to-list 'flycheck-checkers 'python-bandit t)
+(add-to-list 'flycheck-checkers 'python-vulture t)
+
 ;; Requires Rust to be installed locally: install rustup
 (use-package flycheck-rust
   :requires flycheck
