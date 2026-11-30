@@ -1192,6 +1192,14 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
     (read-string "Xref find apropos of: " (thing-at-point 'symbol))))
   (xref-find-apropos pattern))
 
+(defun netrom/compile-commands (root)
+  "Return ROOT's compile_commands.json, or the newest build/*/compile_commands.json, or nil."
+  (let ((root-db (expand-file-name "compile_commands.json" root)))
+    (if (file-exists-p root-db)
+        root-db
+      (car (sort (file-expand-wildcards (expand-file-name "build/*/compile_commands.json" root))
+                 #'file-newer-than-file-p)))))
+
 (use-package flycheck
   :config
   (progn
@@ -1459,23 +1467,15 @@ xref."
   (setq lsp-clients-clangd-args `(,(format "-j=%d" (max 1 (/ (system-cores :logical t) 2)))
                                   "--clang-tidy" "--log=error" "--header-insertion-decorators=0"))
 
-  (defun netrom-clangd--newest-build-dir (root)
-    "Return the folder of the newest build/*/compile_commands.json under ROOT, or nil."
-    (when-let* ((files (file-expand-wildcards
-                        (expand-file-name "build/*/compile_commands.json" root))))
-      (file-name-directory
-       (car (sort files (lambda (a b)
-                          (time-less-p (file-attribute-modification-time (file-attributes b))
-                                       (file-attribute-modification-time (file-attributes a)))))))))
-
   (defun netrom-clangd--start-workspace (start session client root &rest args)
     "Start clangd with the newest build/*/compile_commands.json under ROOT, and log the choice.
 A compile_commands.json in ROOT itself wins, since clangd finds it without help."
     (if (not (eq (lsp--client-server-id client) 'clangd))
         (apply start session client root args)
-      (let* ((root-db (expand-file-name "compile_commands.json" root))
-             (build-dir (unless (file-exists-p root-db)
-                          (netrom-clangd--newest-build-dir root)))
+      (let* ((db (netrom/compile-commands root))
+             (build-dir (and db
+                             (not (equal db (expand-file-name "compile_commands.json" root)))
+                             (file-name-directory db)))
              (lsp-clients-clangd-args
               (if build-dir
                   (append lsp-clients-clangd-args
@@ -1485,8 +1485,8 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
         (message "clangd: %s"
                  (cond (build-dir
                         (format "using %scompile_commands.json (newest under build/)" build-dir))
-                       ((file-exists-p root-db)
-                        (format "using %s -> %s" root-db (file-truename root-db)))
+                       (db
+                        (format "using %s -> %s" db (file-truename db)))
                        (t
                         (format "no compile_commands.json in %s or build/*/, clangd searches alone"
                                 (file-name-as-directory root)))))
