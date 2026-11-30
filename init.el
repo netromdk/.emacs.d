@@ -1199,13 +1199,17 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
                   flycheck-cppcheck-inconclusive t
                   flycheck-cppcheck-checks '("warning" "style" "performance" "portability")
 
-                  ;; Have knowledge of Qt to stop Qt macros from aborting the checks.
-                  flycheck-cppcheck-args '("--library=qt")
+                  ;; Have knowledge of Qt to stop Qt macros from aborting the checks. Check only the
+                  ;; code without extra defines, instead of every #ifdef combination.
+                  flycheck-cppcheck-args '("--library=qt" "--max-configs=1")
 
                   ;; Ignore "no explicit constructor" because often you don't want it to be explicit
                   ;; and in general it's annoying. Also ignore "unused struct member" because a
-                  ;; header is checked on its own, so every member of its structs looks unused.
-                  flycheck-cppcheck-suppressions '("noExplicitConstructor" "unusedStructMember"))
+                  ;; header is checked on its own, so every member of its structs looks
+                  ;; unused. "toomanyconfigs" only says that "--max-configs=1" skipped
+                  ;; configurations.
+                  flycheck-cppcheck-suppressions '("noExplicitConstructor" "unusedStructMember"
+                                                   "toomanyconfigs"))
 
     ;; lsp-mode makes its own `lsp' checker the only one in the buffer, so run cppcheck after it,
     ;; but only when the language server reports no errors.
