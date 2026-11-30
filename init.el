@@ -1196,7 +1196,6 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
   :config
   (progn
     (setq-default flycheck-cppcheck-standards '("c++20")
-                  flycheck-cppcheck-inconclusive t
                   flycheck-cppcheck-checks '("warning" "style" "performance" "portability")
 
                   ;; Have knowledge of Qt to stop Qt macros from aborting the checks. Check only the
