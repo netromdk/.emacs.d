@@ -1224,13 +1224,67 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
       (lsp-diagnostics-lsp-checker-if-needed)
       (flycheck-add-next-checker 'lsp '(warning . c/c++-cppcheck) t))
 
-    (defun netrom/cppcheck-include-file-directory ()
-      "Let cppcheck find the headers next to the buffer's file. flycheck checks
-a copy in a temporary directory, where a local include is not found."
-      (when buffer-file-name
+    (defvar netrom-cppcheck--include-cache (make-hash-table :test #'equal)
+      "Map a compile_commands.json to (MTIME . TABLE), TABLE mapping each file to its -I folders.")
+
+    (defun netrom-cppcheck--entry-includes (entry root)
+      "Return the -I folders of compile_commands.json ENTRY that are inside
+ROOT. Folders outside it, such as Qt and Conan packages, make cppcheck
+much slower."
+      (let ((dir (alist-get 'directory entry))
+            (args (or (alist-get 'arguments entry)
+                      (split-string-shell-command (alist-get 'command entry))))
+            includes)
+        (while args
+          (let* ((arg (pop args))
+                 (include (cond ((equal arg "-I") (pop args))
+                                ((string-prefix-p "-I" arg) (substring arg 2)))))
+            (when include
+              (setq include (file-name-as-directory (expand-file-name include dir)))
+              (when (string-prefix-p root include)
+                (cl-pushnew include includes :test #'equal)))))
+        (nreverse includes)))
+
+    (defun netrom-cppcheck--include-table (db root)
+      "Return a table mapping each file in DB to its -I folders inside
+ROOT. The table is cached until DB changes. Files of one target share
+one list."
+      (let ((mtime (file-attribute-modification-time (file-attributes db)))
+            (cached (gethash db netrom-cppcheck--include-cache)))
+        (if (and cached (equal (car cached) mtime))
+            (cdr cached)
+          (let ((table (make-hash-table :test #'equal))
+                (lists (make-hash-table :test #'equal)))
+            (dolist (entry (with-temp-buffer
+                             (insert-file-contents db)
+                             (json-parse-buffer :object-type 'alist :array-type 'list)))
+              (let ((includes (netrom-cppcheck--entry-includes entry root)))
+                (puthash (expand-file-name (alist-get 'file entry) (alist-get 'directory entry))
+                         (or (gethash includes lists) (puthash includes includes lists))
+                         table)))
+            (puthash db (cons mtime table) netrom-cppcheck--include-cache)
+            table))))
+
+    (defun netrom/cppcheck-include-path ()
+      "Give cppcheck the folder of the buffer's file and the file's -I folders
+in the project. flycheck checks a copy in a temporary directory, where a
+local include is not found. The -I folders come from
+compile_commands.json, found as for clangd. Without the class
+definitions from other folders, cppcheck reports false findings."
+      (when (and buffer-file-name (derived-mode-p '(c-mode c++-mode)))
         (setq-local flycheck-cppcheck-include-path
-                    (list (file-name-directory buffer-file-name)))))
-    (add-hook 'c-mode-common-hook #'netrom/cppcheck-include-file-directory)
+                    (cons (file-name-directory buffer-file-name)
+                          (condition-case err
+                              (when-let* ((root (projectile-project-root))
+                                          (root (expand-file-name root))
+                                          (db (netrom/compile-commands root)))
+                                (gethash buffer-file-name
+                                         (netrom-cppcheck--include-table db root)))
+                            (error
+                             (message "cppcheck: no -I folders from compile_commands.json: %s"
+                                      (error-message-string err))
+                             nil))))))
+    (add-hook 'c-mode-common-hook #'netrom/cppcheck-include-path)
 
     ;; Disable elisp checkdoc because it's annoying, and clang/gcc because they never know the
     ;; includes anyway!
