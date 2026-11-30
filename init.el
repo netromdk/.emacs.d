@@ -1213,6 +1213,14 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
       (lsp-diagnostics-lsp-checker-if-needed)
       (flycheck-add-next-checker 'lsp '(warning . c/c++-cppcheck) t))
 
+    (defun netrom/cppcheck-include-file-directory ()
+      "Let cppcheck find the headers next to the buffer's file. flycheck checks
+a copy in a temporary directory, where a local include is not found."
+      (when buffer-file-name
+        (setq-local flycheck-cppcheck-include-path
+                    (list (file-name-directory buffer-file-name)))))
+    (add-hook 'c-mode-common-hook #'netrom/cppcheck-include-file-directory)
+
     ;; Disable elisp checkdoc because it's annoying, and clang/gcc because they never know the
     ;; includes anyway!
     (setq-default flycheck-disabled-checkers
