@@ -1203,8 +1203,9 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
                   flycheck-cppcheck-args '("--library=qt")
 
                   ;; Ignore "no explicit constructor" because often you don't want it to be explicit
-                  ;; and in general it's annoying.
-                  flycheck-cppcheck-suppressions '("noExplicitConstructor"))
+                  ;; and in general it's annoying. Also ignore "unused struct member" because a
+                  ;; header is checked on its own, so every member of its structs looks unused.
+                  flycheck-cppcheck-suppressions '("noExplicitConstructor" "unusedStructMember"))
 
     ;; lsp-mode makes its own `lsp' checker the only one in the buffer, so run cppcheck after it,
     ;; but only when the language server reports no errors.
