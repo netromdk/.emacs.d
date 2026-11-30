@@ -1398,10 +1398,8 @@ xref."
 ;; project root has its own "compile_commands.json". *Messages* shows which one is used.
 ;;
 ;; == Rust ==
-;; Requires Rust Language Server (rls) to be installed.
-;; Installation:
-;; 1. rustup update
-;; 2. rustup component add rls rust-analysis rust-src
+;; Requires rust-analyzer:
+;;   rustup component add rust-analyzer rust-src
 ;;
 ;; == Python ==
 ;; Requires python-lsp-server (pylsp):
