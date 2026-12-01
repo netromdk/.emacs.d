@@ -1323,7 +1323,18 @@ definitions from other folders, cppcheck reports false findings."
 ;; flycheck block where it ran while straight built flycheck-inline, before `flycheck-inline-mode'
 ;; existed, and broke init.
 (use-package flycheck-inline
-  :hook (flycheck-mode . flycheck-inline-mode))
+  :hook (flycheck-mode . flycheck-inline-mode)
+  :config
+  (defun netrom/flycheck-inline-display (msg &optional pos err)
+    "Show MSG inline only for warnings and errors.
+Each inline message shifts the text below it, so findings at info level,
+keep only their underline and their place in the error list."
+    (when (or (null err)
+              (>= (flycheck-error-level-severity (flycheck-error-level err))
+                  (flycheck-error-level-severity 'warning)))
+      (flycheck-inline-display-phantom msg pos err)))
+
+  (setq flycheck-inline-display-function #'netrom/flycheck-inline-display))
 
 ;; NOTE: On Windows, it is important to have `python3.exe' in PATH and not only `python.exe'!
 ;; Otherwise, flycheck cannot run flake8 and pylint, which it starts through python3.
