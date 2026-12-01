@@ -1664,7 +1664,16 @@ runs. Otherwise match file names in the same folder, like `C-c o'."
         ;; lsp-ui-doc-use-childframe t
         ;; lsp-ui-doc-position 'top
         ;; lsp-ui-doc-include-signature t
-        lsp-ui-sideline-enable nil
+
+        ;; Show only the fixes available at point at the end of the line, such as clang-tidy's
+        ;; fix-its or a missing include. flycheck-inline already shows the diagnostics, and
+        ;; refactorings are offered on almost every line.
+        lsp-ui-sideline-enable t
+        lsp-ui-sideline-show-code-actions t
+        lsp-ui-sideline-actions-kind-regex "quickfix.*"
+        lsp-ui-sideline-show-diagnostics nil
+        lsp-ui-sideline-show-hover nil
+
         lsp-ui-flycheck-list-position 'right
         lsp-ui-peek-enable t
         lsp-ui-peek-list-width 60
