@@ -1333,7 +1333,7 @@ definitions from other folders, cppcheck reports false findings."
 ;; always wins, and the defaults below are only passed when the project has none for it.
 ;;
 ;; Requires local dependencies:
-;;   pip install flake8 pylint bandit vulture
+;;   pip install flake8 pylint bandit vulture mypy
 (defconst netrom-python-flake8-defaults
   '("--max-line-length=100"
     "--extend-ignore=E111,E114,E121,E126,E127,E221,E241,E302,E305,W503,W504")
@@ -1357,7 +1357,11 @@ definitions from other folders, cppcheck reports false findings."
 (defvar-local netrom-python--vulture-config nil
   "The project's pyproject.toml with a vulture section, set by `netrom-python--setup-linters'.")
 
-(defconst netrom-python--linters '(python-flake8 python-pylint python-bandit python-vulture)
+(defconst netrom-python-mypy-defaults '("--ignore-missing-imports" "--check-untyped-defs")
+  "mypy arguments for projects without a mypy config.")
+
+(defconst netrom-python--linters
+  '(python-flake8 python-pylint python-bandit python-vulture python-mypy)
   "Python checkers that are turned off in read-only buffers.")
 
 (defun netrom-python--project-config (candidates)
@@ -1413,7 +1417,15 @@ xref."
                         (t (list "--configfile" config)))))
     (setq-local netrom-python--vulture-config
                 (netrom-python--project-config
-                 '(("pyproject.toml" . "^\\[tool\\.vulture\\]"))))))
+                 '(("pyproject.toml" . "^\\[tool\\.vulture\\]"))))
+    (if-let* ((config (netrom-python--project-config
+                       '(("mypy.ini")
+                         (".mypy.ini")
+                         ("pyproject.toml" . "^\\[tool\\.mypy\\]")
+                         ("setup.cfg" . "^\\[mypy\\]")))))
+        (setq-local flycheck-python-mypy-config config)
+      (setq-local flycheck-python-mypy-config nil
+                  flycheck-python-mypy-args netrom-python-mypy-defaults))))
 
 (add-hook 'python-base-mode-hook #'netrom-python--setup-linters)
 
@@ -1454,6 +1466,8 @@ xref."
   :modes (python-mode python-ts-mode))
 
 (flycheck-add-next-checker 'python-bandit '(t . python-vulture))
+
+(flycheck-add-next-checker 'python-vulture '(t . python-mypy))
 
 ;; A chain skips checkers that are not in `flycheck-checkers'. Append them, so flake8 stays the
 ;; first checker in buffers without LSP.

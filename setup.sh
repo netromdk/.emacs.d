@@ -55,7 +55,7 @@ checkProgram clangd # LSP
 
 writeBanner "Python"
 checkProgram pip3
-pip3 install python-lsp-server flake8 pylint bandit vulture
+pip3 install python-lsp-server flake8 pylint bandit vulture mypy
 
 writeBanner "Rust"
 checkProgram rustup
