@@ -1330,7 +1330,8 @@ definitions from other folders, cppcheck reports false findings."
       (error "python.exe found but not python3.exe!\npython.exe is located at: %s" p))))
 
 ;; Python linters run one after the other, after the lsp checker. A project's own config for a tool
-;; always wins, and the defaults below are only passed when the project has none for it.
+;; always wins, and the defaults below are only passed when the project has none for it. mypy is
+;; only run in projects with a mypy config.
 ;;
 ;; Requires local dependencies:
 ;;   pip install flake8 pylint bandit vulture mypy
@@ -1357,8 +1358,8 @@ definitions from other folders, cppcheck reports false findings."
 (defvar-local netrom-python--vulture-config nil
   "The project's pyproject.toml with a vulture section, set by `netrom-python--setup-linters'.")
 
-(defconst netrom-python-mypy-defaults '("--ignore-missing-imports" "--check-untyped-defs")
-  "mypy arguments for projects without a mypy config.")
+(defconst netrom-python-mypy-args '("--follow-imports=silent")
+  "mypy arguments added to the project's config. Errors in imported files are not shown.")
 
 (defconst netrom-python--linters
   '(python-flake8 python-pylint python-bandit python-vulture python-mypy)
@@ -1389,7 +1390,7 @@ when it exists and, if SECTION is a regexp, contains a match for it."
 (defun netrom-python--setup-linters ()
   "Give each Python linter the project's config, or the defaults when the
 project has none. Do not fix read-only files, like those opened through
-xref."
+xref. Run mypy only when the project has a mypy config."
   (if (and buffer-file-name (not (file-writable-p buffer-file-name)))
       (setq-local flycheck-disabled-checkers
                   (append netrom-python--linters flycheck-disabled-checkers))
@@ -1423,9 +1424,10 @@ xref."
                          (".mypy.ini")
                          ("pyproject.toml" . "^\\[tool\\.mypy\\]")
                          ("setup.cfg" . "^\\[mypy\\]")))))
-        (setq-local flycheck-python-mypy-config config)
-      (setq-local flycheck-python-mypy-config nil
-                  flycheck-python-mypy-args netrom-python-mypy-defaults))))
+        (setq-local flycheck-python-mypy-config config
+                    flycheck-python-mypy-args netrom-python-mypy-args)
+      (setq-local flycheck-disabled-checkers
+                  (cons 'python-mypy flycheck-disabled-checkers)))))
 
 (add-hook 'python-base-mode-hook #'netrom-python--setup-linters)
 
