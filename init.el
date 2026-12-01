@@ -1585,13 +1585,17 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
   (advice-add 'lsp--start-workspace :around #'netrom-clangd--start-workspace)
 
   (add-hook 'c++-mode-hook #'lsp)
+  (add-hook 'rust-mode-hook #'lsp)
+  (add-hook 'python-mode-hook #'lsp)
+  (add-hook 'php-mode-hook #'lsp)
 
   ;; Show clangd's deduced types after `auto' and parameter names at call sites.
   (add-hook 'c++-mode-hook (lambda () (setq-local lsp-inlay-hint-enable t)) -10)
 
-  (add-hook 'rust-mode-hook #'lsp)
-  (add-hook 'python-mode-hook #'lsp)
-  (add-hook 'php-mode-hook #'lsp)
+  ;; Show rust-analyzer's types after `let' bindings and labels after long blocks, and also the
+  ;; parameter names at call sites, which are off by default.
+  (add-hook 'rust-mode-hook (lambda () (setq-local lsp-inlay-hint-enable t)) -10)
+  (setq lsp-rust-analyzer-display-parameter-hints t)
 
   ;; Let `python-mode' indent regions instead of pylsp, whose formatting runs any installed
   ;; formatter, like Black that I do not use.
