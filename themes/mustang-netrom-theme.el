@@ -232,6 +232,8 @@
  '(lsp-face-highlight-textual ((t (:foreground "#b3de81" :underline t :weight bold))))
  '(lsp-face-highlight-read ((t (:inherit lsp-face-highlight-textual :underline "gray"))))
  '(lsp-face-highlight-write ((t (:inherit lsp-face-highlight-textual :underline "SteelBlue1"))))
+ '(lsp-inlay-hint-face ((t (:foreground "#696969" :slant italic :height 0.9))))
+ '(lsp-inlay-hint-type-face ((t (:inherit lsp-inlay-hint-face :foreground "#7e8aa2"))))
 
  ;; lsp-ui
  '(lsp-ui-peek-header ((t (:background "black" :foreground "#b1d631" :weight bold))))

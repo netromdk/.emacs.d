@@ -26,7 +26,7 @@
  ;; If there is more than one, they won't work right.
  '(custom-enabled-themes '(mustang-netrom))
  '(custom-safe-themes
-   '("6fbbf2bf1e6e08c047647dc172772e0b2ed4664322b5cfa66cb9d662dd163b5a" default)))
+   '("fda2c39ab0e590868811f0dc074a9e244a1450615c7f5bccc7f34e77a35f5648" default)))
 
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
@@ -1585,6 +1585,10 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
   (advice-add 'lsp--start-workspace :around #'netrom-clangd--start-workspace)
 
   (add-hook 'c++-mode-hook #'lsp)
+
+  ;; Show clangd's deduced types after `auto' and parameter names at call sites.
+  (add-hook 'c++-mode-hook (lambda () (setq-local lsp-inlay-hint-enable t)) -10)
+
   (add-hook 'rust-mode-hook #'lsp)
   (add-hook 'python-mode-hook #'lsp)
   (add-hook 'php-mode-hook #'lsp)
@@ -1616,6 +1620,7 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
           ("S" consult-lsp-symbols "Search workspace symbols")
           ("M-d" consult-lsp-diagnostics "Diagnostics")
           ("C-c" lsp-describe-session "Describe session")
+          ("I" lsp-inlay-hints-mode "Toggle inlay hints")
 
           ;; Flycheck
           ("l" flycheck-hydra/body "Errors (all checkers)" :column "Flycheck")
