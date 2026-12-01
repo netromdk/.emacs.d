@@ -1601,6 +1601,16 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
   ;; formatter, like Black that I do not use.
   (add-hook 'python-base-mode-hook (lambda () (setq-local lsp-enable-indentation nil)))
 
+  (defun netrom/lsp-find-other-file ()
+    "Switch between header and source, through clangd's index when clangd
+runs. Otherwise match file names in the same folder, like `C-c o'."
+    (interactive)
+    (if (seq-some (lambda (workspace)
+                    (eq (lsp--client-server-id (lsp--workspace-client workspace)) 'clangd))
+                  (lsp-workspaces))
+        (lsp-clangd-find-other-file)
+      (ff-find-other-file nil t)))
+
   (setq netrom--general-lsp-hydra-heads
         '(;; Xref
           ("d" xref-find-definitions "Definitions" :column "Xref")
@@ -1614,6 +1624,8 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
 
           ;; LSP
           ("p" lsp-describe-thing-at-point "Describe at point" :column "LSP")
+          ("h" lsp-ui-doc-glance "Documentation popup")
+          ("o" netrom/lsp-find-other-file "Header/source")
           ("C-a" lsp-execute-code-action "Execute code action")
           ("R" lsp-rename "Rename")
           ("t" lsp-goto-type-definition "Type definition")
