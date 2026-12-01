@@ -1319,22 +1319,28 @@ definitions from other folders, cppcheck reports false findings."
 
     (define-key flycheck-command-map "!" #'flycheck-hydra/body)))
 
-;; Show flycheck errors inline in every flycheck buffer. Keep the hook here instead of in the
-;; flycheck block where it ran while straight built flycheck-inline, before `flycheck-inline-mode'
-;; existed, and broke init.
-(use-package flycheck-inline
-  :hook (flycheck-mode . flycheck-inline-mode)
-  :config
-  (defun netrom/flycheck-inline-display (msg &optional pos err)
-    "Show MSG inline only for warnings and errors.
-Each inline message shifts the text below it, so findings at info level,
-keep only their underline and their place in the error list."
-    (when (or (null err)
-              (>= (flycheck-error-level-severity (flycheck-error-level err))
-                  (flycheck-error-level-severity 'warning)))
-      (flycheck-inline-display-phantom msg pos err)))
+;; Show findings inline with flycheck's own annotations, which replace the flycheck-inline
+;; package. Messages go after the code, so no text shifts.
+(setq flycheck-annotate-current-line-style 'eol
+      flycheck-annotate-other-lines-style 'eol
+      flycheck-annotate-current-line-levels '(error warning)
+      flycheck-annotate-other-lines-levels '(error))
+(add-hook 'flycheck-mode-hook #'flycheck-annotate-mode)
 
-  (setq flycheck-inline-display-function #'netrom/flycheck-inline-display))
+(defun netrom--flycheck-levels (&rest levels)
+  "Return LEVELS plus lsp-mode's tagged variants, such as for unused
+code. Have lsp-mode define them, since it skips names that are already
+interned."
+  (append levels
+          (mapcan (lambda (level)
+                    (mapcar (lambda (tag) (lsp-diagnostics--flycheck-level level (list tag)))
+                            '(unnecessary deprecated)))
+                  levels)))
+
+;; Annotate matches levels by name, so add lsp-mode's tagged levels once it is loaded.
+(with-eval-after-load 'lsp-diagnostics
+  (setq flycheck-annotate-current-line-levels (netrom--flycheck-levels 'error 'warning)
+        flycheck-annotate-other-lines-levels (netrom--flycheck-levels 'error)))
 
 ;; NOTE: On Windows, it is important to have `python3.exe' in PATH and not only `python.exe'!
 ;; Otherwise, flycheck cannot run flake8 and pylint, which it starts through python3.
@@ -1666,7 +1672,7 @@ runs. Otherwise match file names in the same folder, like `C-c o'."
         ;; lsp-ui-doc-include-signature t
 
         ;; Show only the fixes available at point at the end of the line, such as clang-tidy's
-        ;; fix-its or a missing include. flycheck-inline already shows the diagnostics, and
+        ;; fix-its or a missing include. flycheck-annotate already shows the diagnostics, and
         ;; refactorings are offered on almost every line.
         lsp-ui-sideline-enable t
         lsp-ui-sideline-show-code-actions t
