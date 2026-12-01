@@ -1226,7 +1226,7 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
 
     ;; Run cppcheck on saved buffers only, not whenever there is a clangd update, which happens
     ;; while editing. But cppcheck needs a saved file anyway.
-    (setf (flycheck-checker-get 'c/c++-cppcheck 'predicate) #'flycheck-buffer-saved-p)
+    (put 'c/c++-cppcheck 'flycheck-predicate #'flycheck-buffer-saved-p)
 
     (defvar netrom-cppcheck--include-cache (make-hash-table :test #'equal)
       "Map a compile_commands.json to (MTIME . TABLE), TABLE mapping each file to its -I folders.")
