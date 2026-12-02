@@ -1466,6 +1466,10 @@ xref. Run mypy only when the project has a mypy config."
 
 (flycheck-add-next-checker 'python-flake8 '(t . python-pylint))
 
+;; Lint Python on saved buffers only, so unfinished code is not reported while typing.
+(put 'python-flake8 'flycheck-predicate #'flycheck-buffer-saved-p)
+(put 'python-pylint 'flycheck-predicate #'flycheck-buffer-saved-p)
+
 (flycheck-define-checker python-bandit
   "A Python security checker using bandit."
   :command ("bandit" "--quiet" "--format" "custom"
@@ -1473,6 +1477,7 @@ xref. Run mypy only when the project has a mypy config."
             (eval netrom-python--bandit-args)
             "-")
   :standard-input t
+  :predicate flycheck-buffer-saved-p
   :working-directory flycheck-python-find-project-root
   :error-patterns
   ((error line-start line ": " (id "B" (one-or-more digit)) " HIGH: " (message) line-end)
@@ -1562,6 +1567,9 @@ xref. Run mypy only when the project has a mypy config."
         ;; wanted.
         lsp-pylsp-plugins-flake8-enabled nil
         lsp-pylsp-plugins-mccabe-enabled nil
+
+        ;; Docstring style is reported while typing. Turning it off.
+        lsp-pylsp-plugins-pydocstyle-enabled nil
 
         ;; Read language server output in larger chunks.
         read-process-output-max (* 1024 1024))
