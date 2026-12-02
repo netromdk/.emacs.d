@@ -22,6 +22,7 @@ call :checkProgram pip3
 call :checkProgram rustup
 call :checkProgram rustc
 call :checkProgram cargo
+call :checkProgram emacs
 
 :: Copy Hunspell dicts.
 mkdir "C:\Hunspell"
@@ -32,7 +33,10 @@ xcopy "%~dp0\dicts\*.dic" "C:\Hunspell\" /Y
 :: llvm also contains clangd and clang-format.
 choco install -y ripgrep ag shellcheck cppcheck hunspell.portable llvm
 pip3 install python-lsp-server flake8 pylint bandit vulture mypy
-rustup component add rustfmt rust-analysis rust-src
+rustup component add rustfmt rust-analysis rust-src rust-analyzer
+
+:: Build the tree-sitter grammars. Needs a C compiler that Emacs finds as cc or gcc.
+emacs --batch -l "%~dp0lisp\setup-treesit.el" -f netrom/install-treesit-grammars
 
 pause
 exit /b

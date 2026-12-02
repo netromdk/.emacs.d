@@ -62,3 +62,8 @@ checkProgram rustup
 checkProgram rustc
 checkProgram cargo
 rustup component add rustfmt rust-analysis rust-src rust-analyzer
+
+writeBanner "Tree-sitter"
+checkProgram emacs
+checkProgram cc
+emacs --batch -l lisp/setup-treesit.el -f netrom/install-treesit-grammars
