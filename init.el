@@ -1303,6 +1303,11 @@ definitions from other folders, cppcheck reports false findings."
     (setq-default flycheck-disabled-checkers
                   '(emacs-lisp-checkdoc c/c++-clang c/c++-gcc))
 
+    ;; Check after a real pause in typing instead of at every new line or short pause. It is
+    ;; annoying if it checks while the code is still unfinished.
+    (setq flycheck-check-syntax-automatically '(save idle-change mode-enabled)
+          flycheck-idle-change-delay 5)
+
     (defalias 'fcn 'flycheck-next-error)
 
     (add-hook 'prog-mode-hook 'flycheck-mode)
