@@ -26,7 +26,7 @@
  ;; If there is more than one, they won't work right.
  '(custom-enabled-themes '(mustang-netrom))
  '(custom-safe-themes
-   '("fda2c39ab0e590868811f0dc074a9e244a1450615c7f5bccc7f34e77a35f5648" default)))
+   '("45c29ac51369b77222ca6ab49ed0a579394d156b81146072e29bb3aaa17c6355" default)))
 
 (custom-set-faces
  ;; custom-set-faces was added by Custom.
@@ -699,6 +699,14 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
 ;; distinguish between them.
 (use-package rainbow-delimiters
   :config
+  (defun netrom/rainbow-delimiters-pick-face (depth match loc)
+    "Pick the face like the default, but leave brackets in inactive code
+grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
+`#if' code is already marked."
+    (unless (memq 'lsp-face-semhl-comment (ensure-list (get-text-property loc 'face)))
+      (rainbow-delimiters-default-pick-face depth match loc)))
+
+  (setq rainbow-delimiters-pick-face-function #'netrom/rainbow-delimiters-pick-face)
   (add-hook 'prog-mode-hook 'rainbow-delimiters-mode))
 
 ;; Highlights numbers with another color so they are easier to spot.
@@ -1602,6 +1610,14 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
   ;; parameter names at call sites, which are off by default.
   (add-hook 'rust-mode-hook (lambda () (setq-local lsp-inlay-hint-enable t)) -10)
   (setq lsp-rust-analyzer-display-parameter-hints t)
+
+  ;; Let clangd colour names by what they are, and grey out code in `#if` branches that are inactive
+  ;; for the build.
+  (add-hook 'c++-mode-hook
+            (lambda ()
+              (setq-local lsp-semantic-tokens-enable t
+                          lsp-semantic-tokens-apply-modifiers nil))
+            -10)
 
   ;; Let `python-mode' indent regions instead of pylsp, whose formatting runs any installed
   ;; formatter, like Black that I do not use.

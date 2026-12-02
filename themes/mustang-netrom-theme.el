@@ -234,6 +234,11 @@
  '(lsp-face-highlight-write ((t (:inherit lsp-face-highlight-textual :underline "SteelBlue1"))))
  '(lsp-inlay-hint-face ((t (:foreground "#696969" :slant italic :height 0.9))))
  '(lsp-inlay-hint-type-face ((t (:inherit lsp-inlay-hint-face :foreground "#7e8aa2"))))
+ '(lsp-face-semhl-variable ((t (:foreground "#e2e2e5"))))
+ '(lsp-face-semhl-parameter ((t (:inherit lsp-face-semhl-variable :slant italic))))
+ '(lsp-face-semhl-property ((t (:foreground "#d9c28f"))))
+ '(lsp-face-semhl-member ((t (:inherit lsp-face-semhl-property))))
+ '(lsp-face-semhl-comment ((t (:foreground "#5f5f5f"))))
 
  ;; lsp-ui
  '(lsp-ui-peek-header ((t (:background "black" :foreground "#b1d631" :weight bold))))
