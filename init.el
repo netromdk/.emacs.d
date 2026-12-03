@@ -943,7 +943,9 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
   :if (fboundp 'treesit-language-available-p)
   :config
   (setopt treesit-enabled-modes
-          (and (treesit-language-available-p 'python) '(python-ts-mode))))
+          (seq-keep (lambda (entry)
+                      (and (treesit-language-available-p (cdr entry)) (car entry)))
+                    '((python-ts-mode . python) (c-ts-mode . c) (c++-ts-mode . cpp)))))
 
 ;; Marks TODO, FIXME etc. clearly.
 (use-package fic-mode
