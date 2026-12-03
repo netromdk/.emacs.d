@@ -773,9 +773,10 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
 
 ;; C/C++
 
+;; This is only for the classic `c++-mode' when tree-sitter grammar is missing and `c++-ts-mode'
+;; cannot be used.
 (use-package modern-cpp-font-lock
-  :config
-  (add-hook 'c++-mode-hook #'modern-c++-font-lock-mode))
+  :hook (c++-mode . modern-c++-font-lock-mode))
 
 (setq use-qt-tab-width nil)
 (defun turn-on-qt-tab-width ()
