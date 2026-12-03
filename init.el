@@ -460,7 +460,7 @@ Command: %(netrom/compilation-command-string)
             (lambda ()
               ;; Using local-set-key because defining the bindings in prog-mode-map will get
               ;; overridden by c++-mode bindings, for instance. This shadows them instead.
-              (when (member major-mode '(c++-mode c-mode))
+              (when (member major-mode '(c++-mode c++-ts-mode c-mode c-ts-mode))
                 (local-set-key (kbd "C-c C-c") 'compilation-hydra/body)))))
 
 ;;;;; Help & Documentation ;;;;;
@@ -685,7 +685,9 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
   :config
   (global-set-key "\C-cd" 'dash-at-point)
   (add-to-list 'dash-at-point-mode-alist '(c-mode . "c,manpages"))
+  (add-to-list 'dash-at-point-mode-alist '(c-ts-mode . "c,manpages"))
   (add-to-list 'dash-at-point-mode-alist '(c++-mode . "cpp,qt,c,manpages,lux"))
+  (add-to-list 'dash-at-point-mode-alist '(c++-ts-mode . "cpp,qt,c,manpages,lux"))
   (add-to-list 'dash-at-point-mode-alist '(python-mode . "py,flask"))
   (add-to-list 'dash-at-point-mode-alist '(python-ts-mode . "py,flask"))
   (add-to-list 'dash-at-point-mode-alist '(cmake-mode . "cmake"))
@@ -728,7 +730,8 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
   (add-hook 'prog-mode-hook
             #'(lambda ()
                 (when (not (member major-mode
-                                   '(c++-mode c-mode python-mode python-ts-mode rust-mode)))
+                                   '(c++-mode c++-ts-mode c-mode c-ts-mode python-mode
+                                     python-ts-mode rust-mode)))
                   (highlight-thing-mode)))))
 
 ;; Better commenting DWIM that cycles. Use "C-u M-;" to align comments at end of line with those
@@ -786,17 +789,22 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
   (setq use-qt-tab-width nil)
   (revert-buffer :ignore-auto :noconfirm))
 
-(add-hook 'c-mode-common-hook
-          (lambda ()
-            ;; If in Qt code then use 4 spaces as tabs, otherwise the general tab width.
-            (if (bound-and-true-p use-qt-tab-width)
-                (setq tab-width 4)
-              (setq tab-width --general-tab-width))
-            (setq c-basic-offset tab-width)
-            (setq indent-tabs-mode nil)
+(defun netrom/c-common-setup ()
+  "Set the indentation and keys for C and C++, in cc-mode and the tree-sitter modes."
+  ;; If in Qt code then use 4 spaces as tabs, otherwise the general tab width.
+  (if (bound-and-true-p use-qt-tab-width)
+      (setq tab-width 4)
+    (setq tab-width --general-tab-width))
+  (if (derived-mode-p 'c-ts-base-mode)
+      (setq-local c-ts-mode-indent-offset tab-width)
+    (setq c-basic-offset tab-width))
+  (setq indent-tabs-mode nil)
 
-            ;; Run clang-format on region or buffer.
-            (local-set-key (kbd "C-c f") 'clang-format-region-or-buffer)))
+  ;; Run clang-format on region or buffer.
+  (local-set-key (kbd "C-c f") 'clang-format-region-or-buffer))
+
+(add-hook 'c-mode-common-hook #'netrom/c-common-setup)
+(add-hook 'c-ts-base-mode-hook #'netrom/c-common-setup)
 
 (use-package cc-mode
   :requires key-chord
@@ -807,7 +815,9 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
       (move-end-of-line nil)
       (cycle-spacing 0)                 ; Remove all spaces.
       (insert ";")))
-  (key-chord-define c-mode-base-map ";;" 'my-colon-at-the-end))
+  (key-chord-define c-mode-base-map ";;" 'my-colon-at-the-end)
+  (with-eval-after-load 'c-ts-mode
+    (key-chord-define c-ts-base-mode-map ";;" 'my-colon-at-the-end)))
 
 (setq auto-mode-alist
       (append '(("\\.c$"  . c-mode)
@@ -1027,7 +1037,8 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
   (define-key smartparens-mode-map (kbd "C-M-S-p") 'sp-push-hybrid-sexp)
 
   ;; General prog mode handling of "{}" to indent after hitting RET.
-  (sp-with-modes '(c-mode c++-mode php-mode java-mode js-mode rust-mode sh-mode)
+  (sp-with-modes '(c-mode c-ts-mode c++-mode c++-ts-mode php-mode java-mode js-mode rust-mode
+                   sh-mode)
     (sp-local-pair "{" nil :post-handlers '(("||\n[i]" "RET"))))
 
   ;; Same thing but with "[]" and match "|" with "|".
@@ -1300,7 +1311,7 @@ in the project. flycheck checks a copy in a temporary directory, where a
 local include is not found. The -I folders come from
 compile_commands.json, found as for clangd. Without the class
 definitions from other folders, cppcheck reports false findings."
-      (when (and buffer-file-name (derived-mode-p '(c-mode c++-mode)))
+      (when (and buffer-file-name (derived-mode-p '(c-mode c-ts-mode c++-mode c++-ts-mode)))
         (setq-local flycheck-cppcheck-include-path
                     (cons (file-name-directory buffer-file-name)
                           (condition-case err
@@ -1314,6 +1325,7 @@ definitions from other folders, cppcheck reports false findings."
                                       (error-message-string err))
                              nil))))))
     (add-hook 'c-mode-common-hook #'netrom/cppcheck-include-path)
+    (add-hook 'c-ts-base-mode-hook #'netrom/cppcheck-include-path)
 
     ;; Disable elisp checkdoc because it's annoying, and clang/gcc because they never know the
     ;; includes anyway!
@@ -1629,12 +1641,16 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
   (advice-add 'lsp--start-workspace :around #'netrom-clangd--start-workspace)
 
   (add-hook 'c++-mode-hook #'lsp)
+  (add-hook 'c++-ts-mode-hook #'lsp)
   (add-hook 'rust-mode-hook #'lsp)
   (add-hook 'python-base-mode-hook #'lsp)
   (add-hook 'php-mode-hook #'lsp)
 
   ;; Show clangd's deduced types after `auto' and parameter names at call sites.
-  (add-hook 'c++-mode-hook (lambda () (setq-local lsp-inlay-hint-enable t)) -10)
+  (defun netrom/clangd-inlay-hints ()
+    (setq-local lsp-inlay-hint-enable t))
+  (add-hook 'c++-mode-hook #'netrom/clangd-inlay-hints -10)
+  (add-hook 'c++-ts-mode-hook #'netrom/clangd-inlay-hints -10)
 
   ;; Show rust-analyzer's types after `let' bindings and labels after long blocks, and also the
   ;; parameter names at call sites, which are off by default.
@@ -1643,11 +1659,11 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
 
   ;; Let clangd colour names by what they are, and grey out code in `#if` branches that are inactive
   ;; for the build.
-  (add-hook 'c++-mode-hook
-            (lambda ()
-              (setq-local lsp-semantic-tokens-enable t
-                          lsp-semantic-tokens-apply-modifiers nil))
-            -10)
+  (defun netrom/clangd-semantic-tokens ()
+    (setq-local lsp-semantic-tokens-enable t
+                lsp-semantic-tokens-apply-modifiers nil))
+  (add-hook 'c++-mode-hook #'netrom/clangd-semantic-tokens -10)
+  (add-hook 'c++-ts-mode-hook #'netrom/clangd-semantic-tokens -10)
 
   ;; Let `python-mode' indent regions instead of pylsp, whose formatting runs any installed
   ;; formatter, like Black that I do not use.
@@ -2582,9 +2598,11 @@ search when the prefix argument is defined."
   (clang-format-buffer))
 
 ;; Bindings
-(add-hook 'c-mode-common-hook
-          (lambda ()
-            (local-set-key (kbd "C-M-l") 'ks-wrap-function)))
+(defun netrom/bind-ks-wrap-function ()
+  (local-set-key (kbd "C-M-l") 'ks-wrap-function))
+
+(add-hook 'c-mode-common-hook #'netrom/bind-ks-wrap-function)
+(add-hook 'c-ts-base-mode-hook #'netrom/bind-ks-wrap-function)
 
 ;;;;; User Interface ;;;;;
 
