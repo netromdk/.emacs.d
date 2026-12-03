@@ -1175,6 +1175,18 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
   (setq rust-format-on-save t)
   (define-key rust-mode-map (kbd "C-c f") 'rust-format-buffer)
 
+  ;; `rust-dbg-wrap-or-unwrap' (C-c C-d) needs these, but only `rust-prog-mode' defines them, which
+  ;; is not loaded on tree-sitter. Requiring it would redefine `rust-mode' on `prog-mode'.
+  (unless (fboundp 'rust-in-str)
+    (defun rust-in-str ()
+      (nth 3 (syntax-ppss))))
+
+  (unless (fboundp 'rust-looking-back-str)
+    (defun rust-looking-back-str (str)
+      (let ((len (length str)))
+        (and (> (point) len)
+             (equal str (buffer-substring-no-properties (- (point) len) (point)))))))
+
   (defun netrom/toggle-rust-backtrace ()
     "Toggle between Rust backtrace enabled and disabled."
     (interactive)
