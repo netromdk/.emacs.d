@@ -1141,6 +1141,13 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
 
 (use-package rust-mode
   :requires cargo hydra
+
+  :init
+  ;; Build rust-mode on the built-in `rust-ts-mode', so highlighting and indentation come from
+  ;; tree-sitter while rust-mode's hook, keys, and cargo commands stay.
+  (setq rust-mode-treesitter-derive
+        (and (fboundp 'treesit-language-available-p) (treesit-language-available-p 'rust)))
+
   :config
   (setq rust-format-on-save t)
   (define-key rust-mode-map (kbd "C-c f") 'rust-format-buffer)
