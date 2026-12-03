@@ -687,6 +687,7 @@ wrong buffer. Here `compilation-find-buffer' uses non-nil
   (add-to-list 'dash-at-point-mode-alist '(c-mode . "c,manpages"))
   (add-to-list 'dash-at-point-mode-alist '(c++-mode . "cpp,qt,c,manpages,lux"))
   (add-to-list 'dash-at-point-mode-alist '(python-mode . "py,flask"))
+  (add-to-list 'dash-at-point-mode-alist '(python-ts-mode . "py,flask"))
   (add-to-list 'dash-at-point-mode-alist '(cmake-mode . "cmake"))
   (add-to-list 'dash-at-point-mode-alist '(js-mode . "js")))
 
@@ -726,7 +727,8 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
   ;; highlight feature.
   (add-hook 'prog-mode-hook
             #'(lambda ()
-                (when (not (member major-mode '(c++-mode c-mode python-mode rust-mode)))
+                (when (not (member major-mode
+                                   '(c++-mode c-mode python-mode python-ts-mode rust-mode)))
                   (highlight-thing-mode)))))
 
 ;; Better commenting DWIM that cycles. Use "C-u M-;" to align comments at end of line with those
@@ -924,6 +926,14 @@ grey. lsp-mode's semantic tokens are applied first, so clangd's inactive
       ;; Fall back to the offset above without showing the message:
       ;;   "Can't guess python-indent-offset, using defaults: 2"
       python-indent-guess-indent-offset-verbose nil)
+
+;; Tree-sitter modes to use, guarded by their grammar so the classic mode stays when it is missing.
+(use-package treesit
+  :straight nil
+  :if (fboundp 'treesit-language-available-p)
+  :config
+  (setopt treesit-enabled-modes
+          (and (treesit-language-available-p 'python) '(python-ts-mode))))
 
 ;; Marks TODO, FIXME etc. clearly.
 (use-package fic-mode
@@ -1620,7 +1630,7 @@ A compile_commands.json in ROOT itself wins, since clangd finds it without help.
 
   (add-hook 'c++-mode-hook #'lsp)
   (add-hook 'rust-mode-hook #'lsp)
-  (add-hook 'python-mode-hook #'lsp)
+  (add-hook 'python-base-mode-hook #'lsp)
   (add-hook 'php-mode-hook #'lsp)
 
   ;; Show clangd's deduced types after `auto' and parameter names at call sites.
