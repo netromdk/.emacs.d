@@ -1521,11 +1521,11 @@ xref. Run mypy only when the project has a mypy config."
 
 (flycheck-define-checker python-bandit
   "A Python security checker using bandit."
+  ;; Pass the saved file, not standard input, so path rules in the project's config apply.
   :command ("bandit" "--quiet" "--format" "custom"
             "--msg-template" "{line}: {test_id} {severity}: {msg}"
             (eval netrom-python--bandit-args)
-            "-")
-  :standard-input t
+            source-original)
   :predicate flycheck-buffer-saved-p
   :working-directory flycheck-python-find-project-root
   :error-patterns
