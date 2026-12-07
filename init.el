@@ -1465,13 +1465,53 @@ when it exists and, if SECTION is a regexp, contains a match for it."
                 candidates))))
       found)))
 
+(defun netrom-python--venv-in (dir)
+  "Return the subfolder of DIR that is a virtual environment, or nil. A
+subfolder is one when it has a pyvenv.cfg. Prefer `.venv' when there are
+several, and return `:ambiguous' when none of several is `.venv'."
+  (let ((venvs (seq-filter
+                (lambda (sub) (file-regular-p (expand-file-name "pyvenv.cfg" sub)))
+                (directory-files dir t directory-files-no-dot-files-regexp t))))
+    (cond ((null venvs) nil)
+          ((seq-find (lambda (venv) (string= (file-name-nondirectory venv) ".venv")) venvs))
+          ((null (cdr venvs)) (car venvs))
+          (t (message "Several virtual environments in %s, using none" dir)
+             :ambiguous))))
+
+(defun netrom-python--venv ()
+  "Return the virtual environment nearest to the buffer's file, or
+nil. Look in each folder from the file's up to the project root, the
+folder with .git, and stop at the first folder that has one."
+  (when (and buffer-file-name (not (file-remote-p buffer-file-name)))
+    (let* ((dir (file-name-directory buffer-file-name))
+           (root (or (locate-dominating-file dir ".git") dir))
+           (found nil))
+      (while (and dir (not found))
+        (setq found (netrom-python--venv-in dir)
+              dir (unless (file-equal-p dir root)
+                    (file-name-directory (directory-file-name dir)))))
+      (unless (eq found :ambiguous) found))))
+
+(defun netrom-python--venv-executable (venv name)
+  "Return the executable NAME in VENV, or nil."
+  (seq-find #'file-executable-p
+            (list (expand-file-name (concat "bin/" name) venv)
+                  (expand-file-name (concat "Scripts/" name ".exe") venv))))
+
 (defun netrom-python--setup-linters ()
   "Give each Python linter the project's config, or the defaults when the
 project has none. Do not fix read-only files, like those opened through
-xref. Run mypy only when the project has a mypy config."
+xref. Run mypy only when the project has a mypy config. Run mypy and
+pylint from the project's virtual environment when it has them, so they
+see the project's packages."
   (if (and buffer-file-name (not (file-writable-p buffer-file-name)))
       (setq-local flycheck-disabled-checkers
                   (append netrom-python--linters flycheck-disabled-checkers))
+    (when-let* ((venv (netrom-python--venv)))
+      (when-let* ((mypy (netrom-python--venv-executable venv "mypy")))
+        (setq-local flycheck-python-mypy-executable mypy))
+      (when-let* ((pylint (netrom-python--venv-executable venv "pylint")))
+        (setq-local flycheck-python-pylint-executable pylint)))
     (unless (netrom-python--project-config
              '((".flake8")
                ("setup.cfg" . "^\\[flake8\\]")
