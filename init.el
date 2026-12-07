@@ -1559,6 +1559,12 @@ see the project's packages."
 (put 'python-flake8 'flycheck-predicate #'flycheck-buffer-saved-p)
 (put 'python-pylint 'flycheck-predicate #'flycheck-buffer-saved-p)
 
+;; pylint runs on saved buffers only, so it can read the file instead of a "flycheck_<name>.py" copy
+;; beside it.
+(setf (flycheck-checker-get 'python-pylint 'command)
+      (cl-substitute 'source-original 'source-inplace
+                     (flycheck-checker-get 'python-pylint 'command)))
+
 (flycheck-define-checker python-bandit
   "A Python security checker using bandit."
   ;; Pass the saved file, not standard input, so path rules in the project's config apply.
